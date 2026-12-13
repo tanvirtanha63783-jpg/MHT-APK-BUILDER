@@ -1,0 +1,95 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             String    @id @default(uuid())
+  email          String    @unique
+  passwordHash   String
+  fullName       String    @default("Developer")
+  resetTokenHash String?   // SHA-256 of the reset code (the code itself is never stored)
+  resetExpires   DateTime?
+  createdAt      DateTime  @default(now())
+  projects       Project[]
+}
+
+model Project {
+  id          String      @id @default(uuid())
+  userId      String
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  packageName String      // e.g. com.mht.myapp
+  versionCode Int         @default(1)
+  versionName String      @default("1.0")
+  minSdk      Int         @default(24)
+  targetSdk   Int         @default(34)
+  iconPath    String?     // file on the persistent storage volume
+  createdAt   DateTime    @default(now())
+  updatedAt   DateTime    @updatedAt
+  pages       XmlPage[]
+  javaFiles   JavaFile[]
+  resources   Resource[]
+  builds      BuildLog[]
+
+  @@index([userId])
+}
+
+model XmlPage {
+  id        String   @id @default(uuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  fileName  String   // e.g. "main.xml", "home.xml"
+  content   String   @db.Text
+  isEntry   Boolean  @default(false) // true for main.xml
+  updatedAt DateTime @updatedAt
+
+  @@unique([projectId, fileName])
+  @@index([projectId])
+}
+
+model JavaFile {
+  id        String   @id @default(uuid())
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  className String   // e.g. "MainActivity"
+  linkedXml String   // e.g. "main.xml"
+  content   String   @db.Text
+  updatedAt DateTime @updatedAt
+
+  @@unique([projectId, className])
+  @@index([projectId])
+}
+
+model Resource {
+  id           String   @id @default(uuid())
+  projectId    String
+  project      Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  type         String   // "DRAWABLE" (images) | "RAW" (sounds)
+  resourceName String   // sanitized: lowercase a-z, 0-9, _  e.g. "logo"
+  originalName String   @default("")
+  originalExt  String   // ".png", ".jpg", ".webp", ".mp3", ".wav", ".ogg"
+  storagePath  String
+  fileSize     Int
+  createdAt    DateTime @default(now())
+
+  @@unique([projectId, type, resourceName])
+  @@index([projectId])
+}
+
+model BuildLog {
+  id          String   @id @default(uuid())
+  projectId   String
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  status      String   // "QUEUED" | "BUILDING" | "SUCCESS" | "FAILED"
+  apkPath     String?
+  apkSize     Int?
+  errorOutput String?  @db.Text
+  createdAt   DateTime @default(now())
+
+  @@index([projectId])
+}

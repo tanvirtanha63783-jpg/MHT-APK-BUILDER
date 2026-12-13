@@ -1,0 +1,32 @@
+{
+  "name": "mht-apk-builder-pro",
+  "version": "2.0.0",
+  "description": "MHT APK BUILDER PRO - API server and real Android APK build engine",
+  "private": true,
+  "main": "server.js",
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node --watch server.js",
+    "prisma:generate": "prisma generate --schema=schema.prisma",
+    "db:push": "prisma db push --schema=schema.prisma"
+  },
+  "prisma": {
+    "schema": "schema.prisma"
+  },
+  "dependencies": {
+    "@prisma/client": "^5.22.0",
+    "@xmldom/xmldom": "^0.8.10",
+    "bcryptjs": "^2.4.3",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.5",
+    "express": "^5.0.1",
+    "express-rate-limit": "^7.4.1",
+    "helmet": "^8.0.0",
+    "jsonwebtoken": "^9.0.2",
+    "multer": "^2.0.0",
+    "prisma": "^5.22.0"
+  }
+}

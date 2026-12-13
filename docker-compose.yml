@@ -1,0 +1,40 @@
+# Local / VPS run:  cp .env.example .env   (edit it)   then   docker compose up -d --build
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-mht}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in your .env file}
+      POSTGRES_DB: ${POSTGRES_DB:-mht_apk_builder}
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-mht} -d ${POSTGRES_DB:-mht_apk_builder}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    restart: unless-stopped
+    ports:
+      - "${APP_PORT:-4000}:4000"
+    environment:
+      NODE_ENV: production
+      PORT: 4000
+      DATABASE_URL: postgresql://${POSTGRES_USER:-mht}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-mht_apk_builder}?schema=public
+      JWT_SECRET: ${JWT_SECRET:?Set JWT_SECRET in your .env file}
+      STORAGE_DIR: /var/mht-storage
+      CORS_ORIGINS: ${CORS_ORIGINS:-}
+    volumes:
+      - mht_storage:/var/mht-storage
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  mht_storage:
